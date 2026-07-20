@@ -1,0 +1,14 @@
+.venv
+venv
+__pycache__
+*.pyc
+.env
+*.pem
+jwt.txt
+dev.db
+.git
+.ruff_cache
+.mypy_cache
+.pytest_cache
+frontend/agent-dashboard/node_modules
+frontend/agent-dashboard/dist

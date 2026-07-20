@@ -1,12 +1,25 @@
 # app/utils/gh_app_auth.py
-import os
-from githubkit import GitHub, AppAuthStrategy, AppInstallationAuthStrategy
+from pathlib import Path
 
-_APP_ID      = os.environ["APP_ID"]
-_PRIVATE_KEY = os.environ["PRIVATE_KEY_PEM"]
+from githubkit import GitHub, AppInstallationAuthStrategy
 
-# 1️⃣ this client speaks as *the app itself* (JWT)
-_gh_app = GitHub(AppAuthStrategy(_APP_ID, _PRIVATE_KEY))
+from app.config import get_settings
+
+
+def _load_credentials() -> tuple[str, str]:
+    """Read the GitHub App ID and private key lazily.
+
+    Raises a clear error (instead of KeyError at import time) when the app is
+    run without GitHub credentials configured — e.g. dashboard-only use.
+    """
+    settings = get_settings()
+    if not settings.APP_ID or not settings.PRIVATE_KEY_PATH:
+        raise RuntimeError(
+            "GitHub App not configured: set APP_ID and PRIVATE_KEY_PATH in the "
+            "environment / .env to enable webhook reviews."
+        )
+    private_key = Path(settings.PRIVATE_KEY_PATH).read_text()
+    return settings.APP_ID, private_key
 
 
 def get_installation_client(installation_id: int) -> GitHub:
@@ -14,10 +27,11 @@ def get_installation_client(installation_id: int) -> GitHub:
     Return a GitHub client authenticated as THIS installation
     (1-hour installation token under the hood).
     """
+    app_id, private_key = _load_credentials()
     return GitHub(
         AppInstallationAuthStrategy(
-            _APP_ID,
-            _PRIVATE_KEY,
+            app_id,
+            private_key,
             installation_id,
         )
     )
